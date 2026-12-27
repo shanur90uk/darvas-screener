@@ -97,7 +97,7 @@ if "rows" in st.session_state:
     if rows:
         table = pd.DataFrame(rows).sort_values("% below top")
         st.dataframe(table, hide_index=True)
-        pick = st.selectbox("Show chart for", table["Stock"])
+        pick = st.radio("Show chart for", table["Stock"].tolist(), horizontal=True)
         row = table[table["Stock"] == pick].iloc[0]
         try:
             df = chart_data(pick)
