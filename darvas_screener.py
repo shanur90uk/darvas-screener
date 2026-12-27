@@ -1,3 +1,4 @@
+import altair as alt
 import pandas as pd
 import streamlit as st
 import yfinance as yf
@@ -81,8 +82,39 @@ if st.button("Scan all US stocks"):
                 pass
         bar.progress(min((start + 100) / len(symbols), 1.0))
 
-    st.caption(f"Got enough data for {loaded} of {len(symbols)} symbols.")
+    st.session_state.rows = rows
+    st.session_state.note = f"Got enough data for {loaded} of {len(symbols)} symbols."
+
+
+@st.cache_data(ttl=3600)
+def chart_data(ticker):
+    return yf.Ticker(ticker).history(period="6mo").reset_index()
+
+
+if "rows" in st.session_state:
+    rows = st.session_state.rows
+    st.caption(st.session_state.note)
     if rows:
-        st.dataframe(pd.DataFrame(rows).sort_values("% below top"), hide_index=True)
+        table = pd.DataFrame(rows).sort_values("% below top")
+        st.dataframe(table, hide_index=True)
+        pick = st.selectbox("Show chart for", table["Stock"])
+        row = table[table["Stock"] == pick].iloc[0]
+        try:
+            df = chart_data(pick)
+            scale = alt.Scale(zero=False)
+            price = alt.Chart(df).mark_line().encode(
+                x=alt.X("Date:T", title=None),
+                y=alt.Y("Close:Q", scale=scale, title="Price (US$)"))
+            lines = alt.Chart(pd.DataFrame({
+                "level": [row["Box top"], row["Box bottom"]],
+                "colour": ["green", "red"],
+            })).mark_rule(strokeDash=[6, 4]).encode(
+                y="level:Q", color=alt.Color("colour:N", scale=None))
+            volume = alt.Chart(df).mark_bar().encode(
+                x=alt.X("Date:T", title=None), y=alt.Y("Volume:Q", title="Volume"))
+            st.altair_chart(price + lines, use_container_width=True)
+            st.altair_chart(volume.properties(height=120), use_container_width=True)
+        except Exception:
+            st.warning("Couldn't load that chart. Try again in a minute.")
     else:
         st.info("No matches. If few symbols loaded, Yahoo may be limiting requests; try later.")
