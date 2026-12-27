@@ -40,10 +40,10 @@ def us_symbols():
 st.title("Darvas box screener")
 near = st.slider("How close to the box top (%)", 0.5, 10.0, 2.0, 0.5)
 min_price = st.number_input("Minimum price (US$)", value=5.0)
-min_volume = st.number_input("Minimum average daily volume", value=500000, step=100000)
+min_volume = st.number_input("Minimum average daily volume", value=1000000, step=100000)
 
-max_age = st.slider("Oldest box allowed (trading days)", 6, 120, 30)
-max_off_high = st.slider("Furthest below 52-week high (%)", 0, 30, 10)
+max_age = st.slider("Oldest box allowed (trading days)", 6, 120, 15)
+max_off_high = st.slider("Furthest below 52-week high (%)", 0, 30, 5)
 
 if st.button("Scan all US stocks"):
     symbols = us_symbols()
