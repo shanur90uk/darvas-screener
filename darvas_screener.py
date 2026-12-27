@@ -21,7 +21,7 @@ def current_box(df, days=3):
                 bot_i = i
             elif i - bot_i >= days:
                 bottom = low[bot_i]
-    return None if bottom is None else (top, bottom)
+    return None if bottom is None else (top, bottom, len(df) - 1 - top_i)
 
 
 @st.cache_data(ttl=86400)
@@ -41,6 +41,9 @@ st.title("Darvas box screener")
 near = st.slider("How close to the box top (%)", 0.5, 10.0, 2.0, 0.5)
 min_price = st.number_input("Minimum price (US$)", value=5.0)
 min_volume = st.number_input("Minimum average daily volume", value=500000, step=100000)
+
+max_age = st.slider("Oldest box allowed (trading days)", 6, 120, 30)
+max_off_high = st.slider("Furthest below 52-week high (%)", 0, 30, 10)
 
 if st.button("Scan all US stocks"):
     symbols = us_symbols()
@@ -66,7 +69,10 @@ if st.button("Scan all US stocks"):
                 box = current_box(df)
                 if box is None:
                     continue
-                top, bottom = box
+                top, bottom, age = box
+                off_high = (1 - price / df["High"].max()) * 100
+                if age > max_age or off_high > max_off_high:
+                    continue
                 gap = (top - price) / top * 100
                 if 0 <= gap <= near:
                     rows.append({
@@ -74,6 +80,7 @@ if st.button("Scan all US stocks"):
                         "Price": round(price, 2),
                         "Box top": round(top, 2),
                         "Box bottom": round(bottom, 2),
+                        "Box age (days)": age,
                         "% below top": round(gap, 2),
                         "Volume vs average": round(df["Volume"].iloc[-1] / average, 2),
                         "% below 52-week high": round((1 - price / df["High"].max()) * 100, 1),
